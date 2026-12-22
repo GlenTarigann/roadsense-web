@@ -126,29 +126,53 @@ export default function LandingDemoScanner({ user }: LandingDemoScannerProps) {
           </div>
         ) : (
           <div className="space-y-3">
-            <label
-              htmlFor="landing-demo-upload"
-              className="block rounded-[8px] border-2 border-dashed border-[#0D87B3] bg-[#FAF6EC] hover:bg-[#0D87B3]/5 focus-within:ring-2 focus-within:ring-[#156FB6] p-5 text-center cursor-pointer transition-colors"
-            >
-              <input
-                id="landing-demo-upload"
-                name="demo_photo"
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFile(file);
-                }}
-              />
-              <Upload className="w-6 h-6 text-[#156FB6] mx-auto mb-2" aria-hidden="true" />
-              <p className="text-sm font-semibold text-[#000000]">
-                Unggah 1 foto jalan dari HP atau laptop
+            <div className="rounded-[8px] border-2 border-dashed border-[#0D87B3] bg-[#FAF6EC] p-4 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label
+                  htmlFor="landing-demo-camera"
+                  className="min-h-[48px] px-4 py-2.5 rounded-[8px] bg-[#156FB6] hover:bg-[#0D87B3] text-[#FAF6EC] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-[#000000]"
+                >
+                  <input
+                    id="landing-demo-camera"
+                    name="demo_photo_camera"
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleFile(file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  Ambil Foto (Kamera)
+                </label>
+
+                <label
+                  htmlFor="landing-demo-upload"
+                  className="min-h-[48px] px-4 py-2.5 rounded-[8px] border border-[#0D87B3] bg-[#FAF6EC] hover:bg-[#000000] hover:text-[#FAF6EC] hover:border-[#000000] text-[#000000] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-[#156FB6]"
+                >
+                  <input
+                    id="landing-demo-upload"
+                    name="demo_photo"
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleFile(file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  Pilih dari Galeri
+                </label>
+              </div>
+              <p className="text-xs text-[#000000]/70 text-center">
+                Mode demo memindai 1 kali langsung di browser tanpa menyimpan ke database.
               </p>
-              <p className="text-xs text-[#000000]/70 mt-1">
-                Mode demo hanya memindai di browser dan tidak menyimpan ke database.
-              </p>
-            </label>
+            </div>
 
             <div>
               <p className="text-xs font-semibold text-[#000000] mb-2">
