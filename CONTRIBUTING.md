@@ -5,8 +5,8 @@ Agar web produksi yang sudah live di Vercel (`main`) **tetap stabil dan tidak pe
 
 ---
 
-## Aturan Utama (Wajib)
-1. **Dilarang push langsung ke branch `main`.** Semua perubahan wajib dikerjakan di branch baru lalu diajukan lewat **Pull Request (PR)**.
+## Aturan Utama (Wajib — Dikunci Otomatis oleh GitHub Ruleset)
+1. **Branch `main` terkunci secara teknis (`GH013`).** Push langsung ke `main` akan ditolak otomatis oleh GitHub — semua perubahan **wajib** melalui **branch baru -> Pull Request -> lolos CI `Typecheck & Next.js Build` -> Review & Merge**.
 2. **Dilarang meng-commit `.env.local`**, password database, atau file sensitif lainnya.
 3. **Jaga Design System RoadSense AI:** 5 warna (`#FAF6EC`, `#156FB6`, `#0D87B3`, `#000000`, `#C9D3D8`), font `Plus Jakarta Sans`, sudut tombol `8px`, **tanpa gradasi**, mobile-first, 100% Bahasa Indonesia, tanpa angka/testimoni fiktif.
 4. **Jaga Kontrak Teknis:** Jangan ubah urutan 4 kelas YOLO (`0:D00, 1:D10, 2:D20, 3:D40`), rumus Skor Prioritas, maupun proteksi RBAC (`PATCH /api/reports` khusus `pu_officer`).
