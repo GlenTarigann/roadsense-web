@@ -9,9 +9,9 @@
 
 Setiap kali kamu (AI Agent) diminta mengerjakan perbaikan, fitur baru, atau rilis versi baru di `roadsense-web/`:
 
-1. **Jangan merusak versi stabil yang sedang live (`main`):**
-   - Untuk perubahan kecil (*patch*), pastikan perubahan bersih dan teruji sebelum commit.
-   - Untuk fitur baru atau perubahan UI/UX signifikan (*minor/major*), **selalu kerjakan di branch baru** (`feat/...`, `ui/...`, `fix/...`) agar Vercel menghasilkan **Preview URL** terlebih dahulu sebelum di-merge ke `main`.
+1. **Branch `main` TERKUNCI oleh GitHub Ruleset (`GH013`):**
+   - **JANGAN PERNAH** menyarankan `git push origin main` langsung! GitHub otomatis menolak push langsung ke `main` dengan `GH013: Repository rule violations`.
+   - **SELALU** kerjakan perubahan (termasuk bump versi `package.json` & `CHANGELOG.md`) di **branch baru** (`feat/...`, `ui/...`, `fix/...`, `release/...`), push branch tersebut, buka **Pull Request ke `main`**, tunggu status check **`Typecheck & Next.js Build`** hijau ✅ (serta Vercel Preview URL lulus cek), lalu **Merge PR** di GitHub!
 2. **Wajib patuhi Semantic Versioning (`vMAJOR.MINOR.PATCH`):**
    - **`PATCH` (`1.0.0 -> 1.0.1`):** Perbaikan bug kecil, typo, penyempurnaan responsif CSS, atau penggantian gambar sampel tanpa fitur baru.
    - **`MINOR` (`1.0.0 -> 1.1.0`):** Penambahan fitur baru, update data evaluasi lokal (`modelMetrics.ts`), peningkatan UI/UX baru, atau penambahan endpoint baru yang tetap kompatibel ke belakang.
@@ -101,6 +101,8 @@ git push origin v1.0.0
 ## 4. Alur Standar Saat Melakukan Upgrade (Contoh: `v1.0.0` -> `v1.1.0`)
 
 ### Untuk Anggota Tim / Developer (dan AI di Antigravity IDE)
+> **Aturan Aktif di Repo Ini:** Branch `main` dilindungi oleh GitHub Ruleset (**wajib Pull Request** + **wajib lolos CI `Typecheck & Next.js Build`**). Push langsung ke `main` akan ditolak (`GH013`).
+
 1. **Ambil kode terbaru dari `main` & buat branch baru:**
    ```powershell
    git checkout main
@@ -108,31 +110,45 @@ git push origin v1.0.0
    git checkout -b feat/nama-perubahan
    ```
    *(Konvensi nama branch: `feat/...` untuk fitur baru, `ui/...` untuk perbaikan tampilan, `fix/...` untuk perbaikan bug, `data/...` untuk update foto sampel/metrik).*
-2. **Kerjakan perubahan & uji lokal:**
+2. **Kerjakan perubahan + langsung bump versi di branch tersebut (`package.json` & `CHANGELOG.md`):**
    ```powershell
    npx tsc --noEmit && npm run build
    ```
-3. **Push branch untuk cek Preview URL di Vercel:**
+3. **Commit & Push branch baru ke GitHub:**
    ```powershell
    git add .
-   git commit -m "feat: deskripsi singkat perubahan"
+   git commit -m "feat: deskripsi singkat perubahan (v1.1.0)"
    git push -u origin feat/nama-perubahan
    ```
-4. **Merge ke `main` (lewat Pull Request di GitHub)** setelah Preview URL lulus cek di HP & laptop.
-5. **Naikkan Versi & Tag Rilis Baru:**
-   - Update `"version"` di `package.json` (mis. `"1.0.0"` -> `"1.1.0"`).
-   - Catat perubahan di `CHANGELOG.md`.
-   - Commit & tag di `main`:
-     ```powershell
-     git checkout main
-     git pull origin main
-     git add package.json CHANGELOG.md
-     git commit -m "chore(release): bump version to v1.1.0"
-     git push origin main
-     git tag -a v1.1.0 -m "RoadSense AI v1.1.0 - Ringkasan perubahan"
-     git push origin v1.1.0
-     ```
-   - Vercel otomatis men-deploy **`v1.1.0`** ke URL produksi utama!
+4. **Buka Pull Request (PR) -> Tunggu CI Hijau ✅ -> Merge di GitHub:**
+   - Buka link PR yang muncul di GitHub (`base: main` <- `compare: feat/nama-perubahan`).
+   - Pastikan check **`Typecheck & Next.js Build`** hijau ✅ dan cek **Vercel Preview URL**.
+   - Klik **Merge pull request** -> Vercel otomatis deploy versi baru ke URL produksi!
+5. **Sinkronkan `main` lokal & Buat Git Tag Rilis (`v1.1.0`):**
+   ```powershell
+   git checkout main
+   git pull origin main
+   git tag -a v1.1.0 -m "RoadSense AI v1.1.0 - Ringkasan perubahan"
+   git push origin v1.1.0
+   ```
+
+### Cara Cepat Jika Terlanjur Commit di `main` Lokal (Kena Error `GH013`)
+Jika kamu atau AI tidak sengaja sudah `git commit` di lokal `main` lalu gagal `git push origin main`:
+```powershell
+# 1. Pindahkan commit ke branch baru & push branch tersebut
+git checkout -b release/v1.1.0
+git push -u origin release/v1.1.0
+
+# 2. Kembalikan main lokal agar sejajar dengan origin/main
+git checkout main
+git reset --hard origin/main
+
+# 3. Buka Pull Request di GitHub (release/v1.1.0 -> main), tunggu CI hijau, lalu Merge!
+# 4. Setelah Merge di GitHub, tarik main terbaru & push tag versi:
+git pull origin main
+git tag -a v1.1.0 -m "RoadSense AI v1.1.0"
+git push origin v1.1.0
+```
 
 ---
 

@@ -4,6 +4,17 @@ Seluruh perubahan penting pada aplikasi web **RoadSense AI** dicatat di file ini
 
 ---
 
+## [1.1.0] — 2026-12-22 (Kamera Langsung HP & Anti Double-Submit)
+
+### Ditambahkan
+- **Buka Kamera Belakang Langsung di HP (`RoadScanner.tsx` & `LandingDemoScanner.tsx`):** Memisahkan tombol menjadi **Ambil Foto (Kamera)** (`capture="environment"` untuk langsung membuka kamera belakang HP Android/iOS) dan **Pilih dari Galeri**.
+- **Auto-GPS Saat Memotret dari Kamera:** Jika foto langsung dari kamera HP tidak membawa metadata EXIF GPS, aplikasi otomatis mengambil koordinat GPS perangkat (`navigator.geolocation`) dan mengisi nama ruas jalan lewat `/api/geocode`.
+
+### Diperbaiki
+- **Cegah Pengiriman Laporan Ganda (`RoadScanner.tsx`):** Menambahkan kunci `submittingRef` (anti double-tap cepat) dan status `submitted` sehingga setelah laporan berhasil dikirim, tombol **Kirim Laporan** otomatis terkunci hingga pengguna memilih/memotret foto baru.
+
+---
+
 ## [1.0.0] — 2026-12-22 (Rilis Produksi Pertama)
 
 ### Ditambahkan

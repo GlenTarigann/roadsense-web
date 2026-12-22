@@ -128,6 +128,8 @@ export default function RoadScanner({
   }, [lat, lng]);
 
   const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const submittingRef = useRef(false);
   const [submitFeedback, setSubmitFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -179,20 +181,29 @@ export default function RoadScanner({
     }
   }, [confThreshold]);
 
-  const handleFileUpload = async (file: File) => {
+  const handleFileUpload = async (file: File, options?: { fromCamera?: boolean }) => {
     fileHintRef.current = file.name;
+    setSubmitted(false);
     setSubmitFeedback(null);
 
+    let gotExifGps = false;
     try {
       const gps = await exifr.gps(file);
       if (gps && Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)) {
         syncCoords(Number(gps.latitude.toFixed(6)), Number(gps.longitude.toFixed(6)));
         setLocationSource("Otomatis dari Metadata GPS EXIF Foto");
+        gotExifGps = true;
+      }
+    } catch {
+      gotExifGps = false;
+    }
+
+    if (!gotExifGps) {
+      if (options?.fromCamera && typeof navigator !== "undefined" && navigator.geolocation) {
+        handleUseCurrentGps();
       } else {
         setLocationSource("EXIF GPS tidak ditemukan — gunakan GPS HP atau klik peta");
       }
-    } catch {
-      setLocationSource("EXIF GPS tidak ditemukan — gunakan GPS HP atau klik peta");
     }
 
     const url = URL.createObjectURL(file);
@@ -217,6 +228,7 @@ export default function RoadScanner({
     fileHintRef.current = sample.path;
     syncCoords(sample.lat, sample.lng);
     setLocationSource("Koordinat Sampel Uji Lokal");
+    setSubmitted(false);
     setSubmitFeedback(null);
 
     const img = new Image();
@@ -267,7 +279,7 @@ export default function RoadScanner({
   const scored = outcome ? computePriorityScore(outcome.counts) : null;
 
   const handleSubmitReport = async () => {
-    if (!outcome || !scored) return;
+    if (!outcome || !scored || submittingRef.current || submitted) return;
     const parsedLat = Number(latInput);
     const parsedLng = Number(lngInput);
     if (
@@ -292,6 +304,7 @@ export default function RoadScanner({
       ? `${baseRoad} — ${extraAddress.trim()}`
       : baseRoad;
 
+    submittingRef.current = true;
     setSubmitting(true);
     setSubmitFeedback(null);
     try {
@@ -321,12 +334,13 @@ export default function RoadScanner({
       if (!resp.ok) throw new Error(data.error || "Gagal menyimpan laporan.");
 
       onReportSubmitted(data.report, data.source);
+      setSubmitted(true);
       setSubmitFeedback({
         type: "success",
         text:
           data.source === "tidb"
-            ? "Laporan berhasil dikirim dan masuk antrean verifikasi Dinas PU."
-            : "Laporan tersimpan di mode lokal browser.",
+            ? "Laporan berhasil dikirim dan masuk antrean verifikasi Dinas PU. Unggah foto baru jika ingin melapor titik lain."
+            : "Laporan tersimpan di mode lokal browser. Unggah foto baru jika ingin melapor titik lain.",
       });
       setExtraAddress("");
       setNotes("");
@@ -336,6 +350,7 @@ export default function RoadScanner({
         text: err instanceof Error ? err.message : "Terjadi kesalahan saat menyimpan.",
       });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -364,30 +379,54 @@ export default function RoadScanner({
             )}
           </div>
 
-          {/* Area Upload */}
-          <label
-            htmlFor="road-photo-upload"
-            className="block border-2 border-dashed border-[#0D87B3] hover:bg-[#0D87B3]/5 focus-within:ring-2 focus-within:ring-[#156FB6] transition-colors rounded-[8px] p-5 text-center cursor-pointer mb-4"
-          >
-            <input
-              id="road-photo-upload"
-              name="road_photo"
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileUpload(file);
-              }}
-            />
-            <Upload className="w-7 h-7 text-[#156FB6] mx-auto mb-1.5" aria-hidden="true" />
-            <p className="text-sm font-semibold text-[#000000]">
-              Klik untuk unggah foto jalan dari HP atau laptop
+          {/* Area Ambil Foto Langsung (Kamera HP) & Pilih dari Galeri */}
+          <div className="rounded-[8px] border-2 border-dashed border-[#0D87B3] bg-[#FAF6EC] p-4 mb-4 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label
+                htmlFor="road-photo-camera"
+                className="min-h-[48px] px-4 py-2.5 rounded-[8px] bg-[#156FB6] hover:bg-[#0D87B3] text-[#FAF6EC] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-[#000000]"
+              >
+                <input
+                  id="road-photo-camera"
+                  name="road_photo_camera"
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleFileUpload(file, { fromCamera: true });
+                    e.target.value = "";
+                  }}
+                />
+                <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
+                Ambil Foto (Kamera)
+              </label>
+
+              <label
+                htmlFor="road-photo-upload"
+                className="min-h-[48px] px-4 py-2.5 rounded-[8px] border border-[#0D87B3] bg-[#FAF6EC] hover:bg-[#000000] hover:text-[#FAF6EC] hover:border-[#000000] text-[#000000] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-[#156FB6]"
+              >
+                <input
+                  id="road-photo-upload"
+                  name="road_photo"
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleFileUpload(file);
+                    e.target.value = "";
+                  }}
+                />
+                <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
+                Pilih dari Galeri
+              </label>
+            </div>
+            <p className="text-xs text-[#000000]/70 text-center">
+              Kamera belakang HP langsung aktif &amp; GPS otomatis terbaca • Hindari memotret wajah &amp; plat nomor
             </p>
-            <p className="text-xs text-[#000000]/70 mt-0.5">
-              Format JPG/PNG • GPS EXIF dibaca otomatis • Hindari memotret wajah & plat nomor
-            </p>
-          </label>
+          </div>
 
           {/* Tombol 1-Klik Foto Sampel */}
           <div className="mb-4">
@@ -708,15 +747,21 @@ export default function RoadScanner({
           <button
             type="button"
             onClick={handleSubmitReport}
-            disabled={!outcome || submitting}
-            className="w-full min-h-[48px] py-2.5 px-4 rounded-[8px] bg-[#156FB6] hover:bg-[#0D87B3] text-[#FAF6EC] font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#000000]"
+            disabled={!outcome || submitting || submitted}
+            className="w-full min-h-[48px] py-2.5 px-4 rounded-[8px] bg-[#156FB6] hover:bg-[#0D87B3] text-[#FAF6EC] font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#000000]"
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : submitted ? (
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
             ) : (
               <Send className="w-4 h-4" aria-hidden="true" />
             )}
-            {submitting ? "Menyimpan ke Database…" : "Kirim Laporan"}
+            {submitting
+              ? "Menyimpan ke Database…"
+              : submitted
+                ? "Laporan Terkirim — Unggah Foto Baru untuk Lapor Lagi"
+                : "Kirim Laporan"}
           </button>
 
           {submitFeedback && (
