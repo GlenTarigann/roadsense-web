@@ -1,4 +1,10 @@
-import type { DamageCode, DamageCounts, ScoringResult, UrgencyCategory } from "./types";
+import type {
+  DamageCode,
+  DamageCounts,
+  DetectionBox,
+  ScoringResult,
+  UrgencyCategory,
+} from "./types";
 
 export const CLASS_META: Record<
   number,
@@ -45,17 +51,70 @@ export const CLASS_META: Record<
   },
 };
 
+export interface PriorityScoreOptions {
+  boxes?: DetectionBox[];
+  imageWidth?: number;
+  imageHeight?: number;
+  maxD40AreaRatio?: number;
+  totalDamageAreaRatio?: number;
+}
+
 /**
- * Rumus resmi RoadSense AI (sesuai Proposal & CONTEXT_ROADSENSE_AI.md):
- * Skor = min(100, 40*D40 + 30*D20 + 15*D10 + 15*D00)
+ * Rumus Skor Prioritas RoadSense AI (v1.2.0 — Area-Aware):
+ * Base  = 40*D40 + 30*D20 + 15*D10 + 15*D00
+ * Bonus = +45 (1 lubang D40 >= 25% luas frame), +25 (lubang D40 >= 12% luas frame),
+ *         atau +20 (total area kerusakan >= 25% luas frame)
+ * Skor  = min(100, Base + Bonus)
  */
-export function computePriorityScore(counts: DamageCounts): ScoringResult {
-  const raw =
+export function computePriorityScore(
+  counts: DamageCounts,
+  options?: PriorityScoreOptions
+): ScoringResult {
+  const baseScore =
     counts.D40 * 40 +
     counts.D20 * 30 +
     counts.D10 * 15 +
     counts.D00 * 15;
-  const score = Math.min(100, Math.max(0, raw));
+
+  let maxD40AreaRatio = 0;
+  let totalDamageAreaRatio = 0;
+
+  const imgArea =
+    options?.imageWidth && options?.imageHeight
+      ? options.imageWidth * options.imageHeight
+      : 0;
+
+  if (options?.boxes && imgArea > 0) {
+    let totalBoxArea = 0;
+    for (const box of options.boxes) {
+      const ratio = Math.max(0, (box.width * box.height) / imgArea);
+      totalBoxArea += ratio;
+      if (box.code === "D40" && ratio > maxD40AreaRatio) {
+        maxD40AreaRatio = ratio;
+      }
+    }
+    totalDamageAreaRatio = Math.min(1, totalBoxArea);
+    maxD40AreaRatio = Math.min(1, maxD40AreaRatio);
+  } else {
+    if (counts.D40 > 0 && Number.isFinite(options?.maxD40AreaRatio)) {
+      maxD40AreaRatio = Math.min(1, Math.max(0, Number(options?.maxD40AreaRatio)));
+    }
+    const totalCount = counts.D40 + counts.D20 + counts.D10 + counts.D00;
+    if (totalCount > 0 && Number.isFinite(options?.totalDamageAreaRatio)) {
+      totalDamageAreaRatio = Math.min(1, Math.max(0, Number(options?.totalDamageAreaRatio)));
+    }
+  }
+
+  let areaBonus = 0;
+  if (counts.D40 > 0 && maxD40AreaRatio >= 0.25) {
+    areaBonus = 45;
+  } else if (counts.D40 > 0 && maxD40AreaRatio >= 0.12) {
+    areaBonus = 25;
+  } else if (totalDamageAreaRatio >= 0.25 && baseScore > 0) {
+    areaBonus = 20;
+  }
+
+  const score = Math.min(100, Math.max(0, baseScore + areaBonus));
 
   let category: UrgencyCategory = "Aman";
   let recommendation = "Jalan baik — tidak terdeteksi kerusakan signifikan.";
@@ -63,15 +122,21 @@ export function computePriorityScore(counts: DamageCounts): ScoringResult {
   if (score >= 81) {
     category = "Darurat";
     recommendation =
-      "Risiko kecelakaan tinggi — prioritaskan penambalan segera (URC Bina Marga).";
+      counts.D40 > 0
+        ? "Lubang jalan berat/luas terdeteksi — risiko kecelakaan tinggi, prioritaskan penambalan segera (URC Bina Marga)."
+        : "Risiko kecelakaan tinggi — prioritaskan penanganan segera (URC Bina Marga).";
   } else if (score >= 56) {
     category = "Tinggi";
     recommendation =
-      "Kerusakan serius — jadwalkan perbaikan cepat dalam 1–2 minggu.";
+      counts.D40 > 0
+        ? "Lubang jalan cukup besar/berisiko — jadwalkan penambalan (patching) dalam 1–2 minggu."
+        : "Kerusakan serius — jadwalkan perbaikan cepat dalam 1–2 minggu.";
   } else if (score >= 26) {
     category = "Sedang";
     recommendation =
-      "Perawatan preventif (sealing retak) agar tidak berkembang menjadi lubang.";
+      counts.D40 > 0
+        ? "Terdeteksi lubang jalan — jadwalkan penambalan aspal (patching) sebelum semakin melebar."
+        : "Perawatan preventif (sealing retak) agar tidak berkembang menjadi lubang.";
   } else if (score >= 1) {
     category = "Rendah";
     recommendation = "Kerusakan awal — cukup lakukan pemantauan berkala.";
@@ -79,6 +144,10 @@ export function computePriorityScore(counts: DamageCounts): ScoringResult {
 
   return {
     score,
+    baseScore,
+    areaBonus,
+    maxD40AreaRatio: Number(maxD40AreaRatio.toFixed(4)),
+    totalDamageAreaRatio: Number(totalDamageAreaRatio.toFixed(4)),
     category,
     hexColor: getUrgencyColor(category),
     badgeClass: getUrgencyBadgeClass(category),

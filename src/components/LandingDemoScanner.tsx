@@ -97,7 +97,13 @@ export default function LandingDemoScanner({ user }: LandingDemoScannerProps) {
     img.src = path;
   };
 
-  const scored = outcome ? computePriorityScore(outcome.counts) : null;
+  const scored = outcome
+    ? computePriorityScore(outcome.counts, {
+        boxes: outcome.boxes,
+        imageWidth: outcome.imageWidth,
+        imageHeight: outcome.imageHeight,
+      })
+    : null;
   const dashboardHref = user?.role === "pu_officer" ? "/pu" : "/warga";
 
   return (
