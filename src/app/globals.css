@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  --cream: #FAF6EC;          /* latar utama, teks utama di atas warna gelap */
+  --bright-marine: #156FB6;  /* tombol aksi utama */
+  --ocean-blue: #0D87B3;     /* garis tepi, pembatas section, dan aksen */
+  --black: #000000;          /* teks utama, tombol Masuk, bagian fitur, navigasi PU */
+  --muted-on-black: #C9D3D8; /* teks penjelas di atas warna hitam */
+}
+
+html {
+  scroll-behavior: smooth;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(13, 135, 179, 0.14);
+}
+
+body {
+  background: var(--cream);
+  color: var(--black);
+  font-family: var(--font-jakarta), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@keyframes rs-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rs-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.rs-fade-up {
+  animation: rs-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rs-delay-1 {
+  animation-delay: 90ms;
+}
+
+.rs-delay-2 {
+  animation-delay: 180ms;
+}
+
+.rs-float {
+  animation: rs-float 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Fix z-index Leaflet agar tidak menutupi sticky navbar atau drawer */
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 10 !important;
+}
