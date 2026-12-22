@@ -34,6 +34,10 @@ export interface DamageCounts {
 
 export interface ScoringResult {
   score: number;
+  baseScore: number;
+  areaBonus: number;
+  maxD40AreaRatio: number;
+  totalDamageAreaRatio: number;
   category: UrgencyCategory;
   hexColor: string;
   badgeClass: string;

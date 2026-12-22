@@ -159,12 +159,24 @@ export async function POST(req: NextRequest) {
     const d10_retak_melintang = Math.max(0, Math.round(Number(body.d10_retak_melintang || 0)));
     const d00_retak_memanjang = Math.max(0, Math.round(Number(body.d00_retak_memanjang || 0)));
 
-    const scored = computePriorityScore({
-      D40: d40_lubang,
-      D20: d20_retak_buaya,
-      D10: d10_retak_melintang,
-      D00: d00_retak_memanjang,
-    });
+    const max_d40_area_ratio = Math.min(1, Math.max(0, Number(body.max_d40_area_ratio || 0)));
+    const total_damage_area_ratio = Math.min(
+      1,
+      Math.max(0, Number(body.total_damage_area_ratio || 0))
+    );
+
+    const scored = computePriorityScore(
+      {
+        D40: d40_lubang,
+        D20: d20_retak_buaya,
+        D10: d10_retak_melintang,
+        D00: d00_retak_memanjang,
+      },
+      {
+        maxD40AreaRatio: max_d40_area_ratio,
+        totalDamageAreaRatio: total_damage_area_ratio,
+      }
+    );
 
     const avg_confidence = Math.min(1, Math.max(0, Number(body.avg_confidence || 0)));
     const inference_ms = Math.max(0, Math.round(Number(body.inference_ms || 0)));

@@ -4,6 +4,16 @@ Seluruh perubahan penting pada aplikasi web **RoadSense AI** dicatat di file ini
 
 ---
 
+## [1.2.0] — 2026-12-22 (Area-Aware Priority Score & Rekomendasi Lubang Akurat)
+
+### Ditambahkan
+- **Bobot Luas Area Kerusakan (`scoring.ts`, `yoloOnnx.ts`, `/api/reports`):** Skor prioritas kini memperhitungkan ukuran *bounding box* relatif terhadap luas gambar — 1 lubang `D40` besar (`>= 12%` frame) mendapat bonus `+25` (*Tinggi*), lubang sangat besar (`>= 25%` frame) mendapat bonus `+45` (*Darurat* `85/100`), dan area retakan luas (`>= 25%` frame) mendapat bonus `+20`.
+
+### Diperbaiki
+- **Rekomendasi Kontekstual untuk Lubang (`D40 >= 1`):** Menghilangkan saran *"sealing retak"* ketika lubang jalan terdeteksi; kini otomatis menyarankan **penambalan aspal (*patching*) / penanganan URC Bina Marga** sesuai tingkat urgensi.
+
+---
+
 ## [1.1.0] — 2026-12-22 (Kamera Langsung HP & Anti Double-Submit)
 
 ### Ditambahkan

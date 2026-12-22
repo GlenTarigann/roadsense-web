@@ -276,7 +276,13 @@ export default function RoadScanner({
     );
   };
 
-  const scored = outcome ? computePriorityScore(outcome.counts) : null;
+  const scored = outcome
+    ? computePriorityScore(outcome.counts, {
+        boxes: outcome.boxes,
+        imageWidth: outcome.imageWidth,
+        imageHeight: outcome.imageHeight,
+      })
+    : null;
 
   const handleSubmitReport = async () => {
     if (!outcome || !scored || submittingRef.current || submitted) return;
@@ -323,6 +329,8 @@ export default function RoadScanner({
           d20_retak_buaya: outcome.counts.D20,
           d10_retak_melintang: outcome.counts.D10,
           d00_retak_memanjang: outcome.counts.D00,
+          max_d40_area_ratio: scored.maxD40AreaRatio,
+          total_damage_area_ratio: scored.totalDamageAreaRatio,
           avg_confidence: outcome.avgConfidence,
           inference_ms: outcome.inferenceMs,
           catatan: notes.trim() || undefined,

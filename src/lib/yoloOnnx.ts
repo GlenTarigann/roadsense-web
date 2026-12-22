@@ -195,6 +195,8 @@ export interface InferenceOutcome {
   counts: DamageCounts;
   avgConfidence: number;
   inferenceMs: number;
+  imageWidth: number;
+  imageHeight: number;
 }
 
 export type InferenceStage = "loading-model" | "running-inference";
@@ -359,7 +361,16 @@ export async function runRoadDamageDetection(
   const boxes = allBoxes.filter((b) => b.confidence >= confThreshold);
   const { counts, avgConfidence } = summarizeBoxes(boxes);
 
-  return { mode, boxes, allBoxes, counts, avgConfidence, inferenceMs };
+  return {
+    mode,
+    boxes,
+    allBoxes,
+    counts,
+    avgConfidence,
+    inferenceMs,
+    imageWidth: imgW,
+    imageHeight: imgH,
+  };
 }
 
 export function drawDetectionsOnCanvas(
